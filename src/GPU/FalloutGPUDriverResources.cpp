@@ -203,6 +203,12 @@ namespace PrismaUI::GPU {
                 texture->second.destroyPending = true;
                 return true;
             }
+        if (const auto* srv = texture->second.srv.Get();
+            srv && (boundState_.srv0 == srv || boundState_.srv1 == srv)) {
+            boundState_.srvsBound = false;
+            boundState_.srv0 = nullptr;
+            boundState_.srv1 = nullptr;
+        }
         textures_.erase(texture);
         return true;
     }
@@ -315,6 +321,7 @@ namespace PrismaUI::GPU {
             return false;
         }
         const auto textureId = target->second.textureId;
+        if (boundState_.rtv == target->second.rtv.Get()) boundState_.rtv = nullptr;
         ClearRenderTargetDirtyLocked(target->second, operation.id);
         renderTargets_.erase(target);
         const auto texture = textures_.find(textureId);
@@ -322,7 +329,15 @@ namespace PrismaUI::GPU {
             const auto stillReferenced = std::any_of(
                 renderTargets_.begin(), renderTargets_.end(),
                 [textureId](const auto& entry) { return entry.second.textureId == textureId; });
-            if (!stillReferenced) textures_.erase(texture);
+            if (!stillReferenced) {
+                if (const auto* srv = texture->second.srv.Get();
+                    srv && (boundState_.srv0 == srv || boundState_.srv1 == srv)) {
+                    boundState_.srvsBound = false;
+                    boundState_.srv0 = nullptr;
+                    boundState_.srv1 = nullptr;
+                }
+                textures_.erase(texture);
+            }
         }
         return true;
     }

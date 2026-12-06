@@ -271,7 +271,30 @@ namespace PrismaUI::GPU {
         Microsoft::WRL::ComPtr<ID3D11PixelShader> fillPathPS_;
         Microsoft::WRL::ComPtr<ID3D11InputLayout> fillLayout_;
         Microsoft::WRL::ComPtr<ID3D11InputLayout> fillPathLayout_;
+        struct ActivePipelineState {
+            ID3D11RenderTargetView* rtv = nullptr;
+            float viewportWidth = -1.0F;
+            float viewportHeight = -1.0F;
+            ID3D11Buffer* constantBuffer = nullptr;
+            ID3D11Buffer* vertexBuffer = nullptr;
+            UINT vertexStride = 0;
+            ID3D11Buffer* indexBuffer = nullptr;
+            bool topologyBound = false;
+            ID3D11InputLayout* inputLayout = nullptr;
+            ID3D11SamplerState* sampler = nullptr;
+            ID3D11VertexShader* vs = nullptr;
+            ID3D11PixelShader* ps = nullptr;
+            int blendEnabled = -1;
+            int scissorEnabled = -1;
+            bool scissorRectValid = false;
+            D3D11_RECT scissorRect{};
+            ID3D11ShaderResourceView* srv0 = nullptr;
+            ID3D11ShaderResourceView* srv1 = nullptr;
+            bool srvsBound = false;
+        };
+
         Microsoft::WRL::ComPtr<ID3D11Buffer> constantBuffer_;
+        ActivePipelineState boundState_{};
         AcceleratedBreadcrumb activeBreadcrumb_{};
         AcceleratedAvEvidence evidence_{};
         AcceleratedAvEvidence capturedEvidence_{};

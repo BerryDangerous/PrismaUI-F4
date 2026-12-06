@@ -148,6 +148,13 @@ namespace PrismaUI::GPU {
                 return false;
             }
             auto& entry = geometry_[operation.id];
+            if (boundState_.vertexBuffer == entry.vertexBuffer.Get()) {
+                boundState_.vertexBuffer = nullptr;
+                boundState_.vertexStride = 0;
+            }
+            if (boundState_.indexBuffer == entry.indexBuffer.Get()) {
+                boundState_.indexBuffer = nullptr;
+            }
             entry.format = requestedFormat;
             entry.vertexBuffer = std::move(replacementVertex);
             entry.indexBuffer = std::move(replacementIndex);
@@ -204,10 +211,19 @@ namespace PrismaUI::GPU {
             return false;
         }
         std::lock_guard lock{resourcesMutex_};
-        if (geometry_.erase(operation.id) == 0) {
+        const auto it = geometry_.find(operation.id);
+        if (it == geometry_.end()) {
             SetOperationFailure("destroy-geometry-missing");
             return false;
         }
+        if (boundState_.vertexBuffer == it->second.vertexBuffer.Get()) {
+            boundState_.vertexBuffer = nullptr;
+            boundState_.vertexStride = 0;
+        }
+        if (boundState_.indexBuffer == it->second.indexBuffer.Get()) {
+            boundState_.indexBuffer = nullptr;
+        }
+        geometry_.erase(it);
         return true;
     }
 

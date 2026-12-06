@@ -132,6 +132,7 @@ namespace PrismaUI::GPU {
         immediate->RSSetViewports(1, &viewport);
         constexpr float clear[4] = {0.0F, 0.0F, 0.0F, 0.0F};
         immediate->ClearRenderTargetView(rtv.Get(), clear);
+        boundState_ = {};
         std::lock_guard lock{resourcesMutex_};
         const auto it = renderTargets_.find(renderBufferId);
         if (it != renderTargets_.end() && it->second.rtv.Get() == rtv.Get()) {
@@ -178,6 +179,7 @@ namespace PrismaUI::GPU {
         }
         MarkBreadcrumb(AcceleratedBreadcrumbOperation::ResolveRenderBuffer);
         immediate->OMSetRenderTargets(0, nullptr, nullptr);
+        boundState_.rtv = nullptr;
         MarkBreadcrumb(AcceleratedBreadcrumbOperation::ResolveRenderBuffer);
         immediate->ResolveSubresource(destination.Get(), 0, multisample.Get(), 0, DXGI_FORMAT_B8G8R8A8_UNORM);
 
@@ -237,6 +239,7 @@ namespace PrismaUI::GPU {
         }
         MarkBreadcrumb(AcceleratedBreadcrumbOperation::ResolveRenderBuffer);
         immediate->OMSetRenderTargets(0, nullptr, nullptr);
+        boundState_.rtv = nullptr;
         for (const auto& resolve : pending) {
             MarkBreadcrumb(AcceleratedBreadcrumbOperation::ResolveRenderBuffer);
             immediate->ResolveSubresource(resolve.destination.Get(), 0, resolve.multisample.Get(), 0,
