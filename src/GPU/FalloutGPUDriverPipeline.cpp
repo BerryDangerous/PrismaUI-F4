@@ -125,6 +125,9 @@ namespace PrismaUI::GPU {
         ultralight::VertexBufferFormat format{};
         std::uint32_t indexSize = 0;
         std::uint32_t targetTextureId = 0;
+        bool needResolve0 = false;
+        bool needResolve1 = false;
+        bool targetAlreadyDirty = false;
         {
             std::lock_guard lock{resourcesMutex_};
             const auto target = renderTargets_.find(state.render_buffer_id);
@@ -142,6 +145,9 @@ namespace PrismaUI::GPU {
             }
             rtv = target->second.rtv;
             targetTextureId = target->second.textureId;
+            targetAlreadyDirty = target->second.dirty;
+            needResolve0 = state.texture_1_id != 0 && dirtyRenderTargetByTexture_.contains(state.texture_1_id);
+            needResolve1 = state.texture_2_id != 0 && dirtyRenderTargetByTexture_.contains(state.texture_2_id);
 
             const auto geo = geometry_.find(geometryId);
             if (geo == geometry_.end()) {
@@ -305,8 +311,8 @@ namespace PrismaUI::GPU {
             return false;
         }
 
-        if (!ResolveRenderBufferForTexture(state.texture_1_id) ||
-            !ResolveRenderBufferForTexture(state.texture_2_id)) {
+        if ((needResolve0 && !ResolveRenderBufferForTexture(state.texture_1_id)) ||
+            (needResolve1 && !ResolveRenderBufferForTexture(state.texture_2_id))) {
             SetOperationFailure("render-buffer-resolve");
             return false;
         }
@@ -387,9 +393,16 @@ namespace PrismaUI::GPU {
 
         MarkBreadcrumb(AcceleratedBreadcrumbOperation::DrawIndexed);
         drawContext->DrawIndexed(indicesCount, indicesOffset, 0);
-        std::lock_guard lock{resourcesMutex_};
-        const auto target = renderTargets_.find(state.render_buffer_id);
-        if (target != renderTargets_.end() && target->second.rtv.Get() == rtv.Get()) target->second.dirty = true;
+        const bool targetSelfResolved =
+            (needResolve0 && state.texture_1_id == targetTextureId) ||
+            (needResolve1 && state.texture_2_id == targetTextureId);
+        if (!targetAlreadyDirty || targetSelfResolved) {
+            std::lock_guard lock{resourcesMutex_};
+            const auto target = renderTargets_.find(state.render_buffer_id);
+            if (target != renderTargets_.end() && target->second.rtv.Get() == rtv.Get()) {
+                MarkRenderTargetDirtyLocked(target->second, state.render_buffer_id);
+            }
+        }
         return true;
     }
 

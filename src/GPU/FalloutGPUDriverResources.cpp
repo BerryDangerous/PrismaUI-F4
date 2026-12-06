@@ -315,6 +315,7 @@ namespace PrismaUI::GPU {
             return false;
         }
         const auto textureId = target->second.textureId;
+        ClearRenderTargetDirtyLocked(target->second, operation.id);
         renderTargets_.erase(target);
         const auto texture = textures_.find(textureId);
         if (texture != textures_.end() && texture->second.destroyPending) {
@@ -334,6 +335,7 @@ namespace PrismaUI::GPU {
         ResetPipelineForEpoch();
         if (externalTextures_) externalTextures_->ReleaseViews();
         std::lock_guard lock{resourcesMutex_};
+        ClearAllDirtyRenderTargetsLocked();
 
         for (auto& [_, entry] : textures_) {
             entry.texture.Reset();

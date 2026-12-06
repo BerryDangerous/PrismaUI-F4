@@ -3,10 +3,13 @@
 #include <d3d11.h>
 #include <wrl/client.h>
 
+#include <atomic>
 #include <cstdint>
 #include <map>
 #include <mutex>
 #include <set>
+#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "FalloutD3DContext.h"
@@ -241,6 +244,10 @@ namespace PrismaUI::GPU {
         bool ExecuteUpdateGeometry(AcceleratedGenerationOperation& operation);
         bool ExecuteDestroyGeometry(const AcceleratedGenerationOperation& operation);
 
+        void MarkRenderTargetDirtyLocked(RenderTargetEntry& entry, std::uint32_t renderBufferId);
+        void ClearRenderTargetDirtyLocked(RenderTargetEntry& entry, std::uint32_t renderBufferId);
+        void ClearAllDirtyRenderTargetsLocked() noexcept;
+
         DrainResult DrainInner();
         DrainResult SehGuardedDrain() noexcept;
         [[nodiscard]] HRESULT DeviceFailureResult() const noexcept;
@@ -253,6 +260,9 @@ namespace PrismaUI::GPU {
         std::map<std::uint32_t, RenderTargetEntry> renderTargets_;
         std::map<std::uint32_t, GeometryEntry> geometry_;
         std::set<std::uint32_t> staleExternalTextureIds_;
+        std::unordered_set<std::uint32_t> dirtyRenderTargetIds_;
+        std::unordered_map<std::uint32_t, std::uint32_t> dirtyRenderTargetByTexture_;
+        std::atomic<std::size_t> dirtyRenderTargetCount_{0};
 
         bool pipelineReady_ = false;
         Microsoft::WRL::ComPtr<ID3D11VertexShader> fillVS_;
