@@ -12,7 +12,7 @@ namespace PrismaUI::GPU {
 
     }
 
-    bool FalloutGPUDriver::ExecuteCreateTexture(const AcceleratedGenerationOperation& operation) {
+    bool FalloutGPUDriver::ExecuteCreateTexture(AcceleratedGenerationOperation& operation) {
         if (externalTextures_ && externalTextures_->Contains(operation.id)) {
             SetOperationFailure("create-texture-external-id-collision");
             return false;
@@ -114,12 +114,12 @@ namespace PrismaUI::GPU {
         entry.dynamic = !operation.renderTarget;
         entry.epoch = resourceEpoch_;
         entry.rowBytes = operation.rowBytes;
-        if (entry.dynamic) entry.pixels = operation.bytes;
+        if (entry.dynamic) entry.pixels = std::move(operation.bytes);
         textures_.emplace(operation.id, std::move(entry));
         return true;
     }
 
-    bool FalloutGPUDriver::ExecuteUpdateTexture(const AcceleratedGenerationOperation& operation) {
+    bool FalloutGPUDriver::ExecuteUpdateTexture(AcceleratedGenerationOperation& operation) {
         if (externalTextures_ && externalTextures_->Contains(operation.id)) return true;
         if (!context_ || !context_->Ready() || operation.id == 0 || operation.width == 0 || operation.height == 0) {
             SetOperationFailure("update-texture-invalid-metadata");
@@ -180,7 +180,7 @@ namespace PrismaUI::GPU {
                 SetOperationFailure("update-texture-changed-before-commit");
                 return false;
             }
-            it->second.pixels = operation.bytes;
+            it->second.pixels = std::move(operation.bytes);
             it->second.rowBytes = operation.rowBytes;
         }
         return true;

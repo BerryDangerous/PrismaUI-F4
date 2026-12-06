@@ -171,7 +171,7 @@ namespace PrismaUI::GPU {
         [[nodiscard]] bool DrawGeometryCommand(std::uint32_t geometryId, std::uint32_t indicesCount,
                                                std::uint32_t indicesOffset,
                                                const ultralight::GPUState& state) override;
-        [[nodiscard]] bool ExecuteResourceOperation(const AcceleratedGenerationOperation& operation) override;
+        [[nodiscard]] bool ExecuteResourceOperation(AcceleratedGenerationOperation& operation) override;
 
     private:
         void OnGenerationOperationBegin(std::size_t operationIndex,
@@ -232,13 +232,13 @@ namespace PrismaUI::GPU {
         [[nodiscard]] Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> AcquireExternalTextureSRV(
             std::uint32_t textureId);
         bool ResolveDirtyRenderBuffers();
-        bool ExecuteCreateTexture(const AcceleratedGenerationOperation& operation);
-        bool ExecuteUpdateTexture(const AcceleratedGenerationOperation& operation);
+        bool ExecuteCreateTexture(AcceleratedGenerationOperation& operation);
+        bool ExecuteUpdateTexture(AcceleratedGenerationOperation& operation);
         bool ExecuteDestroyTexture(const AcceleratedGenerationOperation& operation);
         bool ExecuteCreateRenderBuffer(const AcceleratedGenerationOperation& operation);
         bool ExecuteDestroyRenderBuffer(const AcceleratedGenerationOperation& operation);
-        bool ExecuteCreateGeometry(const AcceleratedGenerationOperation& operation);
-        bool ExecuteUpdateGeometry(const AcceleratedGenerationOperation& operation);
+        bool ExecuteCreateGeometry(AcceleratedGenerationOperation& operation);
+        bool ExecuteUpdateGeometry(AcceleratedGenerationOperation& operation);
         bool ExecuteDestroyGeometry(const AcceleratedGenerationOperation& operation);
 
         DrainResult DrainInner();
